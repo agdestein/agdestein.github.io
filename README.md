@@ -101,6 +101,7 @@ Each CV chapter pairs its content with an illustrated plate in `src/components/a
 | --- | --- |
 | Employment | `DykeScene`: a crew with pick, shovel, and barrow raising a dyke; a mill turns behind |
 | Education | `ForgeScene`: smith and striker at the anvil |
+| Distinctions | `IceScene`: a skater lifts a laurel wreath on a frozen polder canal while the bank cheers |
 | Teaching & supervision | `StarsScene`: an elder showing a child how the Plough points to Polaris |
 | Service & outreach | `RopeScene`: a climber helping a partner over the lip, beside a cairn |
 | Skills & languages | `RoadScene`: a journeyman at a signpost greeting in each CV language |
@@ -109,7 +110,7 @@ Each CV chapter pairs its content with an illustrated plate in `src/components/a
 tokens (`--ridge-*`, `--snow`) plus `--figure`, `--fire`, and `--sun`. Figures come from
 `Person.astro`, posed by joint coordinates: feet on y = 0, a standing adult about
 100 units tall, facing right unless `flip` is set. The signpost reads its greetings
-from `languages` in `data/cv.ts`. The mill, water, sparks, flames, and embers move
+from `languages` in `data/cv.ts`. The mill, water, sparks, flames, embers, bunting, flag, and scarf move
 only when motion is on; otherwise every scene is a still picture.
 
 ## Entry illustrations

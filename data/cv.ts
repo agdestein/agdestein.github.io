@@ -38,6 +38,9 @@ export const employment: TimelineItem[] = [
     location: "Palaiseau, France",
     note: "Eigenfunction-based reduced-order modeling for direct simulation of diffusion MRI of brain tissue · 6 months",
   },
+]
+
+export const internships: TimelineItem[] = [
   {
     period: "2020",
     title: "Research intern",
@@ -46,6 +49,24 @@ export const employment: TimelineItem[] = [
     orgUrl: "https://www.irt-saintexupery.com/",
     location: "Toulouse, France",
     note: "Mixture-of-experts machine-learning models for multidisciplinary optimization of aircraft design · 6 months",
+  },
+  {
+    period: "2019",
+    title: "Research intern",
+    artwork: "river",
+    org: "Toulouse Mathematics Institute, CNRS",
+    orgUrl: "https://www.math.univ-toulouse.fr/",
+    location: "Toulouse, France",
+    note: "Data-driven learning of nonlinear diffusive-wave equations for river hydraulics from satellite data · 8 weeks",
+  },
+  {
+    period: "2018, 2019",
+    title: "Research intern",
+    artwork: "artery",
+    org: "Simula Research Laboratory",
+    orgUrl: "https://www.simula.no/",
+    location: "Oslo, Norway",
+    note: "Finite-element solvers for blood flow in arterial networks and arterial-wall deformation, including Artery.FE, a FEniCS implementation of the 1D blood-flow equations · 2 × 6 weeks",
   },
 ]
 
@@ -58,7 +79,7 @@ export const education: TimelineItem[] = [
     orgUrl: "https://www.tue.nl/en/",
     location: "the Netherlands",
     tag: "cum laude",
-    note: "Awarded May 2026. Thesis: Data-driven discrete closure models for large-eddy simulation of incompressible turbulence (research carried out at CWI, Amsterdam)",
+    note: "Awarded May 2026. Thesis: Data-driven discrete closure models for large-eddy simulation of incompressible turbulence (research carried out at CWI, Amsterdam). Supervised by Benjamin Sanderse (CWI) and Roel Verstappen (University of Groningen).",
   },
   {
     period: "2015–2020",
@@ -92,6 +113,36 @@ export const education: TimelineItem[] = [
         location: "Gembloux, Belgium",
       },
     ],
+  },
+]
+
+export interface Distinction {
+  year: string
+  title: string
+  awarder: string
+  note?: string
+  finalist?: boolean // shortlisted rather than awarded
+}
+
+export const distinctions: Distinction[] = [
+  {
+    year: "2026",
+    title: "Best thesis prize",
+    awarder: "Dutch–Flemish Scientific Computing Society (SCS)",
+    note: "For the PhD thesis on data-driven discrete closure models for large-eddy simulation.",
+  },
+  {
+    year: "2026",
+    title: "KWG PhD prize finalist",
+    awarder: "Royal Dutch Mathematical Society (KWG)",
+    note: "One of five theses shortlisted nationally, presented at the KWG afternoon session in Amsterdam.",
+    finalist: true,
+  },
+  {
+    year: "2024",
+    title: "Best poster prize",
+    awarder: "Dutch–Flemish Scientific Computing Society (SCS)",
+    note: "Awarded at the Woudschoten Conference in Zeist.",
   },
 ]
 
@@ -145,12 +196,14 @@ export interface Service {
   short: string
   name: string
   period?: string
+  url?: string
 }
 
 export const service: Service[] = [
   { kind: "Peer review", short: "CMAME", name: "Computer Methods in Applied Mechanics and Engineering" },
   { kind: "Peer review", short: "JCP", name: "Journal of Computational Physics" },
   { kind: "Works council", short: "CWI", name: "CWI works council", period: "2023–2025" },
+  { kind: "Outreach", short: "Arcade", name: "CWI Science Day for children: helped organize, built an arcade of simulation games", period: "2026", url: "https://agdestein.github.io/OpenDay/" },
 ]
 
 export const skills = {
@@ -159,9 +212,12 @@ export const skills = {
     "Partial differential equations",
     "Finite-element and finite-volume methods",
     "Spectral methods",
+    "Reduced-order modeling",
+    "Adjoint methods",
     "Turbulence and large-eddy simulation",
     "Structure-preserving machine learning",
     "Generative modeling",
+    "Diffusion-MRI simulation",
   ],
   computing: [
     "Julia",
@@ -170,6 +226,8 @@ export const skills = {
     "High-performance computing with Slurm",
     "Differentiable programming",
     "Multi-GPU kernel programming",
+    "Sparse linear algebra",
+    "Tetrahedral meshing",
     "Git",
     "Continuous integration",
     "Agentic workflows",
@@ -179,13 +237,13 @@ export const skills = {
 // The greeting also labels an arm of the signpost in the skills illustration.
 export interface Language {
   name: string
-  level: "Fluent" | "Basic"
+  level: "Native" | "Fluent" | "Basic"
   greeting: string
   code: string // language tag, so the greeting is pronounced correctly
 }
 
 export const languages: Language[] = [
-  { name: "Norwegian", level: "Fluent", greeting: "Hei", code: "no" },
+  { name: "Norwegian", level: "Native", greeting: "Hei", code: "no" },
   { name: "English", level: "Fluent", greeting: "Hello", code: "en" },
   { name: "French", level: "Fluent", greeting: "Bonjour", code: "fr" },
   { name: "Russian", level: "Basic", greeting: "Привет", code: "ru" },

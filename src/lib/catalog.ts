@@ -21,7 +21,7 @@ export const searchItems = [
   ...publications.map(p=>({title:p.title,description:`${p.authors} ${p.venue} ${p.year}`,kind:'Publication',url:'/publications'})),
   ...talks.map(t=>({title:t.title,description:`${t.venue} ${t.date}`,kind:t.invited?'Invited talk':'Talk',url:t.slidesUrl||'/talks'})),
   {title:'IncompressibleNavierStokes.jl',description:'Differentiable GPU-accelerated fluid simulation in Julia',kind:'Software',url:'/software'},
-  {title:'About & CV',description:'Employment, education, teaching and research',kind:'About',url:'/about'},
+  {title:'About & CV',description:'Employment, education, distinctions, teaching and research',kind:'About',url:'/about'},
 ];
 export function dateLabel(date:string) { return new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
 export function localLink(url:string) { return workDestinations[url.replace(/\/$/,'')] || url; }

@@ -5,22 +5,23 @@ import Portrait from '../components/about/Portrait.astro';
 import Plate from '../components/about/Plate.astro';
 import DykeScene from '../components/about/DykeScene.astro';
 import ForgeScene from '../components/about/ForgeScene.astro';
+import IceScene from '../components/about/IceScene.astro';
 import StarsScene from '../components/about/StarsScene.astro';
 import RopeScene from '../components/about/RopeScene.astro';
 import RoadScene from '../components/about/RoadScene.astro';
-import { employment, education, supervision, lectures, service, skills, languages } from '../../data/cv';
+import { employment, internships, education, distinctions, supervision, lectures, service, skills, languages } from '../../data/cv';
 // Each chapter pairs an illustrated plate with its part of the CV; plates alternate sides.
 const chapters = [
   {id: 'employment', title: 'Employment', short: 'Employment', kicker: 'Digging in'},
   {id: 'education', title: 'Education', short: 'Education', kicker: 'Learning the trade'},
+  {id: 'distinctions', title: 'Distinctions', short: 'Distinctions', kicker: 'Crossing the line'},
   {id: 'teaching', title: 'Teaching & supervision', short: 'Teaching', kicker: 'Passing it on'},
   {id: 'service', title: 'Service & outreach', short: 'Service', kicker: 'Lending a hand'},
   {id: 'skills', title: 'Skills & languages', short: 'Skills', kicker: 'Tools for the road'},
-];
-const [work, study, teach, serve, tools] = chapters;
-const number = (i: number) => String(i + 1).padStart(2, '0');
+].map((c, i) => ({...c, number: String(i + 1).padStart(2, '0')}));
+const [work, study, honours, teach, serve, tools] = chapters;
 ---
-<Base title="About & CV" active="About" description="About Syver Døving Agdestein: employment, education, teaching, service, skills, and languages.">
+<Base title="About & CV" active="About" description="About Syver Døving Agdestein: employment, education, distinctions, teaching, service, skills, and languages.">
   <header class="shell about-hero">
     <div class="about-head">
       <p class="eyebrow">A little about me</p>
@@ -31,42 +32,64 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     <div class="about-body">
       <div class="prose">
         <p>I work on probabilistic simulation of turbulence, closure models, and differentiable programming in Julia. The central question: how do we account for the detail that a practical simulation cannot resolve?</p>
-        <p>I did my PhD at CWI on data-driven closure models for large-eddy simulation, treating the numerical discretization as part of the physics. The degree was awarded by Eindhoven University of Technology.</p>
+        <p>I did my PhD at CWI on data-driven closure models for large-eddy simulation, treating the numerical discretization as part of the physics. Eindhoven University of Technology awarded the degree cum laude, and the thesis received the best thesis prize of the Dutch–Flemish Scientific Computing Society.</p>
         <p>Away from research, I’m drawn to history, languages, and the piano. I’ve lived in Asker, Gembloux, Toulouse, Saint Petersburg, Paris, and now Amsterdam.</p>
       </div>
       <nav class="chapter-index" aria-label="Curriculum vitae">
-        {chapters.map((c, i) => <a href={`#${c.id}`}><span class="number-label">{number(i)}</span>{c.short}</a>)}
+        {chapters.map(c => <a href={`#${c.id}`}><span class="number-label">{c.number}</span>{c.short}</a>)}
       </nav>
     </div>
   </header>
 
-  <section id={work.id} class="chapter-wrap" aria-labelledby={`${work.id}-title`}>
+  <section id={work.id} class="chapter-wrap band" aria-labelledby={`${work.id}-title`}>
     <div class="shell chapter chapter--long">
       <Plate><DykeScene/></Plate>
       <div class="chapter-body">
-        <p class="eyebrow"><span class="number-label">01</span>{work.kicker}</p>
+        <p class="eyebrow"><span class="number-label">{work.number}</span>{work.kicker}</p>
         <h2 id={`${work.id}-title`}>{work.title}</h2>
         <Timeline items={employment}/>
+        <h3 class="group-label">Earlier research internships</h3>
+        <Timeline items={internships}/>
       </div>
     </div>
   </section>
 
-  <section id={study.id} class="chapter-wrap band" aria-labelledby={`${study.id}-title`}>
+  <section id={study.id} class="chapter-wrap" aria-labelledby={`${study.id}-title`}>
     <div class="shell chapter chapter--long chapter--flip">
       <Plate><ForgeScene/></Plate>
       <div class="chapter-body">
-        <p class="eyebrow"><span class="number-label">02</span>{study.kicker}</p>
+        <p class="eyebrow"><span class="number-label">{study.number}</span>{study.kicker}</p>
         <h2 id={`${study.id}-title`}>{study.title}</h2>
         <Timeline items={education} kind="education"/>
       </div>
     </div>
   </section>
 
-  <section id={teach.id} class="chapter-wrap" aria-labelledby={`${teach.id}-title`}>
+  <section id={honours.id} class="chapter-wrap band" aria-labelledby={`${honours.id}-title`}>
     <div class="shell chapter">
+      <Plate><IceScene/></Plate>
+      <div class="chapter-body">
+        <p class="eyebrow"><span class="number-label">{honours.number}</span>{honours.kicker}</p>
+        <h2 id={`${honours.id}-title`}>{honours.title}</h2>
+        <ul class="medals">
+          {distinctions.map(d => <li class:list={['medal', {'medal--finalist': d.finalist}]}>
+            <span class="medal-year">{d.year}</span>
+            <div>
+              <span class="tile-meta">{d.awarder}</span>
+              <strong class="tile-title">{d.title}</strong>
+              {d.note && <span class="tile-text">{d.note}</span>}
+            </div>
+          </li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id={teach.id} class="chapter-wrap" aria-labelledby={`${teach.id}-title`}>
+    <div class="shell chapter chapter--flip">
       <Plate sky="night"><StarsScene/></Plate>
       <div class="chapter-body">
-        <p class="eyebrow"><span class="number-label">03</span>{teach.kicker}</p>
+        <p class="eyebrow"><span class="number-label">{teach.number}</span>{teach.kicker}</p>
         <h2 id={`${teach.id}-title`}>{teach.title}</h2>
         <h3 class="group-label">Master’s thesis supervision</h3>
         <ul class="tiles">
@@ -89,16 +112,16 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   </section>
 
   <section id={serve.id} class="chapter-wrap band" aria-labelledby={`${serve.id}-title`}>
-    <div class="shell chapter chapter--flip">
+    <div class="shell chapter">
       <Plate><RopeScene/></Plate>
       <div class="chapter-body">
-        <p class="eyebrow"><span class="number-label">04</span>{serve.kicker}</p>
+        <p class="eyebrow"><span class="number-label">{serve.number}</span>{serve.kicker}</p>
         <h2 id={`${serve.id}-title`}>{serve.title}</h2>
         <ul class="stamps">
           {service.map(s => <li class="stamp">
             <span class="tile-meta">{s.kind}</span>
             <strong class="stamp-mark">{s.short}</strong>
-            <span class="tile-text">{s.name}{s.period && <><br/>{s.period}</>}</span>
+            <span class="tile-text">{s.url ? <a href={s.url}>{s.name} ↗︎</a> : s.name}{s.period && <><br/>{s.period}</>}</span>
           </li>)}
         </ul>
       </div>
@@ -106,10 +129,10 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   </section>
 
   <section id={tools.id} class="chapter-wrap" aria-labelledby={`${tools.id}-title`}>
-    <div class="shell chapter">
+    <div class="shell chapter chapter--flip">
       <Plate><RoadScene/></Plate>
       <div class="chapter-body">
-        <p class="eyebrow"><span class="number-label">05</span>{tools.kicker}</p>
+        <p class="eyebrow"><span class="number-label">{tools.number}</span>{tools.kicker}</p>
         <h2 id={`${tools.id}-title`}>{tools.title}</h2>
         <h3 class="group-label">Research</h3>
         <ul class="chips">{skills.research.map(s => <li>{s}</li>)}</ul>
@@ -117,7 +140,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
         <ul class="chips chips--code">{skills.computing.map(s => <li>{s}</li>)}</ul>
         <h3 class="group-label">Languages</h3>
         <ul class="languages">
-          {languages.map(l => <li class:list={['language', {'language--basic': l.level === 'Basic'}]}>
+          {languages.map(l => <li class:list={['language', `language--${l.level.toLowerCase()}`]}>
             <span class="greeting" lang={l.code}>{l.greeting}</span>
             <span class="language-name">{l.name}</span>
             <span class="language-level">{l.level}</span>
@@ -169,10 +192,17 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   em.tile-text { font: italic 16px/1.5 'STIX Two Text', Georgia, serif; color: var(--ink); }
   .tile { border-top: 3px solid color-mix(in srgb, var(--series-2) 55%, var(--line)); }
   .tiles + .group-label + .tiles .tile { border-top-color: color-mix(in srgb, var(--series-3) 55%, var(--line)); }
-  .stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .stamps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .stamp-mark { font: 400 40px/1 'STIX Two Text', Georgia, serif; letter-spacing: -.02em; color: var(--accent); margin: 6px 0 2px; }
 
-  /* Skills as chips; languages as greetings with a two-step level. */
+  /* Distinctions as medallions: the year struck in a ring, open for a shortlisting. */
+  .medals { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .medal { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; align-items: start; padding: 20px 22px 22px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 12px; }
+  .medal > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .medal-year { display: grid; place-items: center; width: 64px; aspect-ratio: 1; border: 2px solid var(--accent); border-radius: 50%; box-shadow: inset 0 0 0 4px var(--surface-raised), inset 0 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font: 13px/1 'IBM Plex Mono', monospace; letter-spacing: .04em; }
+  .medal--finalist .medal-year { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow: none; }
+
+  /* Skills as chips; languages as greetings with a three-step level. */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chips li { padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-raised); font-size: 13px; line-height: 1.4; }
   .chips--code li { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
@@ -182,6 +212,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   .language-name { font-size: 14px; }
   .language-level { color: var(--muted); font: 10px/1.6 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .12em; }
   .language-level::after { content: ''; display: block; height: 3px; margin-top: 8px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--level, 100%), color-mix(in srgb, var(--line) 70%, transparent) 0); }
+  .language--fluent .language-level { --level: 80%; }
   .language--basic .greeting { color: var(--ink); }
   .language--basic .language-level { --level: 35%; }
 
@@ -205,7 +236,10 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     .about-hero > :global(.portrait) { width: min(64vw, 260px); margin: 16px 0 44px; }
   }
   @media (max-width: 520px) {
-    .tile, .stamp { padding: 18px; }
+    .tile, .stamp, .medal { padding: 18px; }
+    .stamps { grid-template-columns: minmax(0, 1fr); }
+    .medal { grid-template-columns: 52px minmax(0, 1fr); gap: 16px; }
+    .medal-year { width: 52px; font-size: 12px; }
     .stamp-mark { font-size: 34px; }
     .greeting { font-size: 24px; }
   }
