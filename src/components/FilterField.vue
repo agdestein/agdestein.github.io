@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 const width = ref(.2);
 const mode = ref<'space'|'time'>('time');
+// The window starts at the middle (time) or is centered there (space); either way it must end inside the plot.
+const maxWidth = computed(()=>mode.value==='time'?.5:.8);
+watch(maxWidth, max=>{ width.value=Math.min(width.value,max); });
 const components = [[1,1],[5,.3],[12,.13]];
 const sinc=(x:number)=>Math.abs(x)<1e-8?1:Math.sin(x)/x;
 const signal=(x:number,filtered:boolean)=>components.reduce((sum,[f,a])=>sum+a*(filtered?sinc(Math.PI*f*width.value):1)*Math.sin(2*Math.PI*f*(x+(filtered&&mode.value==='time'?width.value/2:0))),0);
@@ -22,7 +25,7 @@ const retained=computed(()=>Math.round(100*components.reduce((s,[f,a])=>s+(a*sin
       <path :d="filtered" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round"/>
     </svg>
     <div class="field-axis"><span>0</span><span>{{ mode==='time'?'time →':'position →' }}</span><span>1</span></div>
-    <div class="filter-control"><label for="filter-width">Filter width <span>{{ mode==='time'?'τ':'h' }}</span></label><output for="filter-width">{{ width.toFixed(2) }}</output><input id="filter-width" v-model.number="width" type="range" min="0.02" max="0.80" step="0.01" /></div>
+    <div class="filter-control"><label for="filter-width">Filter width <span>{{ mode==='time'?'τ':'h' }}</span></label><output for="filter-width">{{ width.toFixed(2) }}</output><input id="filter-width" v-model.number="width" type="range" min="0.02" :max="maxWidth" step="0.01" /></div>
     <div class="field-note"><span>Drag to reveal what disappears.</span><span>{{ retained }}% energy retained</span></div>
     <p class="field-source">Analytic signal · illustrative, not experimental data</p>
   </div>
