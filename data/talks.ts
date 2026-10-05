@@ -28,12 +28,13 @@ export const talks: Talk[] = [
     date: "October 2, 2026",
     work: "symmetry",
     artwork: "symmetry",
-    // Interactive HTML deck (self-contained single file, with the talk's animations and clips).
+    // Interactive HTML deck (self-contained single file, with the talk's animations and clips); the PDF badge is a static fallback.
     slidesUrl: "/slides/20261002-Woudschoten.html",
     webpageUrl: "https://sites.cwi.nl/en/scs/woudschoten-conferences/2026-conference/2026-program/",
-    // badges: [
-    //   { label: "preprint", url: "https://doi.org/10.48550/arXiv.2603.05325" },
-    // ],
+    badges: [
+      { label: "pdf (static)", url: "/slides/20261002-Woudschoten.pdf" },
+      // { label: "preprint", url: "https://doi.org/10.48550/arXiv.2603.05325" },
+    ],
   },
   {
     title: "Agents for research",
