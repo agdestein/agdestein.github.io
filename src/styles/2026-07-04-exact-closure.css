@@ -118,3 +118,16 @@
     height: 80px;
   }
 }
+
+.xcl-receipts {
+  font: 14px/1.7 'DM Sans', sans-serif;
+  color: var(--muted);
+}
+.xcl-receipts summary {
+  font: 11px/1.6 'IBM Plex Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.xcl-receipts ul { margin: 0.8rem 0 0; padding-left: 1.2rem; }
+.xcl-receipts li + li { margin-top: 0.5rem; }
+.xcl-receipts strong { color: var(--ink); }

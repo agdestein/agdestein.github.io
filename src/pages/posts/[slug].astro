@@ -15,7 +15,7 @@ const headings=getHeadings().filter((h:{depth:number})=>h.depth===2);
 ---
 <Base title={post.title} active="Writing" description={post.description} image={post.image}>
   <div class="shell">
-    <header class="article-header"><a href="/posts/" class="eyebrow">← Back to writing</a><h1>{post.title}</h1>{post.description && <p class="lede">{post.description}</p>}<div class="article-meta"><time datetime={post.date}>{dateLabel(post.date)}</time><span>Syver Døving Agdestein</span><span>{post.readingMinutes} min read</span>{frontmatter.draft && <span class="draft-label">Draft · work in progress</span>}</div></header>
+    <header class="article-header"><a href="/posts/" class="eyebrow">← Back to writing</a><h1>{post.title}</h1>{post.description && <p class="lede">{post.description}</p>}<div class="article-meta"><time datetime={post.date}>{dateLabel(post.date)}</time>{post.modified && <span>Updated <time datetime={post.modified}>{dateLabel(post.modified)}</time></span>}<span>Syver Døving Agdestein</span><span>{post.readingMinutes} min read</span>{post.part && <span>Part {post.part.number} of {post.part.total} · {post.part.series}</span>}{frontmatter.draft && <span class="draft-label">Draft · work in progress</span>}</div></header>
     <div class="article-layout"><aside class="article-toc" aria-label="On this page">{headings.length > 0 && <div><span class="eyebrow">On this page</span>{headings.map((h:{slug:string,text:string})=><a href={`#${h.slug}`}>{h.text}</a>)}</div>}</aside><article class="prose"><Content /></article></div>
   </div>
 </Base>

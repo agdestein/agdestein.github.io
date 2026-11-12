@@ -45,6 +45,14 @@ and the interactive scientific figures.
 - `src/content/YYYY-MM-DD-slug.mdx`: the single source for each article's body
   and metadata. Required frontmatter: `title`, `date` (YYYY-MM-DD), `description`.
   Optional: `artwork`, `image` (filename in `public/posts/`), `work`, `draft`.
+- `data/series.ts`: posts that belong together, as ordered lists of slugs, for the
+  "Part 2 of 3" labels. The writing list itself is newest first by `date` (ties go
+  to the later date in the file name), so a series needs dates that put part one
+  at the bottom; the build fails otherwise.
+- `src/lib/modified.mjs`: each post's "Updated" date, read from git at build time
+  (shown only when later than the publication date). It needs the full history,
+  so the deploy workflow checks out with `fetch-depth: 0`. Site-wide commits that
+  touch every post without changing its text are listed there and ignored.
 - `src/pages/posts/[slug].astro`: article routes and contents navigation.
   The time-integration essay has a custom page layout at its matching slug.
 - `data/publications.ts`, `data/talks.ts`, `data/cv.ts`: publication, talk, and CV entries.

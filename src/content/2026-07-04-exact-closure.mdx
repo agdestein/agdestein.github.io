@@ -3,15 +3,14 @@ artwork: filter-grid
 title: Your grid is a filter
 date: 2026-07-04
 description: >-
-  An interactive tour of exact expressions for the unresolved stress in
-  finite-volume LES: the grid is a filter, and the classic subgrid stress is
-  the wrong modeling target.
+  A coarse finite difference is not a sloppy derivative. It is an exact one, of
+  an averaged field. That turns what a coarse simulation leaves unresolved into
+  something you can write down, take apart, and test.
 work: exactClosure
 ---
 
-import ThreePathsMap from '../components/ThreePathsMap.vue';
-import ProjectionPlayground from '../components/ProjectionPlayground.vue';
-import RstLadder from '../components/RstLadder.vue';
+import GridFilterChallenge from '../components/GridFilterChallenge.vue';
+import TwinSimulation from '../components/TwinSimulation.vue';
 import '../styles/2026-07-04-exact-closure.css';
 import RelatedPublications from '../components/RelatedPublications.astro';
 
@@ -19,102 +18,156 @@ import RelatedPublications from '../components/RelatedPublications.astro';
 
 <RelatedPublications work="exactClosure" />
 
-The subgrid stress
+A finite difference, we are all taught, approximates a derivative, and the
+approximation gets worse as the grid gets coarser. Here is a curve and a grid
+cell. Make the cell as wide as you like, move it around, and try to catch the
+finite difference making an error.
+
+## Try to make a finite difference wrong
+
+<GridFilterChallenge client:visible />
+
+The first two numbers agree for every curve, every position, and every cell
+width. Only the third one wanders off. So the finite difference is wrong about
+the slope of $u$, as promised. But it is exactly right about something else,
+the slope of the *cell average* of $u$:
 
 $$
-\xi^\Delta_{ij}(u) = \overline{u_i u_j}^\Delta - \bar{u}^\Delta_i \bar{u}^\Delta_j
+\frac{u(x + h/2) - u(x - h/2)}{h} = \frac{\mathrm{d}}{\mathrm{d}x} \, \bar{u}(x),
+\qquad
+\bar{u}(x) = \frac{1}{h} \int_{x - h/2}^{x + h/2} u(y) \, \mathrm{d}y .
 $$
 
-might be the most-modeled object in computational physics. Sixty years of
-closure models — Smagorinsky, dynamic, scale-similarity, and lately a wave of
-neural networks — all aim at it. The paper's claim, stated bluntly: for any
-simulation you can actually afford to run, this is the wrong target. There
-*is* an exact expression for what a coarse simulation leaves unresolved, we
-can write it down, and it looks noticeably different — it knows your numerical
-scheme, it is not symmetric, and it is not even local. This post is the tour
-of how that happens, with the paper's wall of equations replaced by things you
-can click.
+This is the fundamental theorem of calculus, read from right to left. No
+$\mathcal{O}(h^2)$ is hiding in it, and it asks nothing of $u$: pick the
+sawtooth, or draw something worse, and it still holds. A finite difference is
+the correct answer to a question you did not ask.
 
-## The finite volume method never made an error
+Schumann noticed this for finite volumes in 1975. I call it the
+**filter-swap**: a derivative that the grid cannot compute is traded for a
+difference that it can, and the price is that the field becomes its average.
+The grid does not blur the derivative. The grid *is* a filter.
 
-Everything starts from an identity that deserves to be more famous. Take the
-top-hat filter of width $h$, $\bar{u}^h(x) = \frac{1}{h} \int_{x-h/2}^{x+h/2}
-u(y) \, \mathrm{d}y$, and a finite difference over the same $h$:
+## The finite volume method makes no error
 
-$$
-\partial^h_x u(x) = \frac{u(x + h/2) - u(x - h/2)}{h} = \partial_x \bar{u}^h(x).
-$$
-
-This is not an approximation — both sides are the *same number*, exactly (it
-is the fundamental theorem of calculus wearing a hat). A coarse finite
-difference of the true field equals the true derivative of a filtered field. I
-call this the **filter-swap property**, and it means the grid is not where
-accuracy goes to die: the grid *is a filter*, and it tells you exactly which
-smoothed field your discrete operators are talking about.
-
-Push a conservation law $\partial_t u + \partial_x r(u) = 0$ through this
-identity and you get
+Take a conservation law, $\partial_t u + \partial_x F(u) = 0$, where $F$ is the
+flux. For Burgers' equation, $F(u) = \tfrac{1}{2} u^2 - \nu \, \partial_x u$.
+Average the equation over a cell and apply the swap:
 
 $$
-\partial_t \bar{u}^h + \partial^h_x \, r(u) = 0,
+\partial_t \bar{u} + \partial_x^h F(u) = 0,
 $$
 
-which is the finite volume method — flux difference across a cell, no
-approximation anywhere. The FVM is *derived* by filtering, not by truncating
-Taylor series. The only sin committed so far is that the flux $r(u)$ still
-involves the unfiltered field $u$, which the coarse grid does not carry. All
-the error in a coarse simulation enters in one single place: when you replace
-that unclosed flux by something computable. Which raises the question of
-*when* in the pipeline you commit that sin.
+where $\partial_x^h$ is the difference across a cell from the figure above.
+This is the finite volume method, and nothing has been approximated. The
+content of a cell changes by what crosses its two faces. The equation is
+already discrete in space, and still exact.
 
-## Two routes to a runnable simulation
-
-Classical LES filters the continuous equations, models the subgrid stress
-*while everything is still continuous*, and only then discretizes — a second
-approximation, applied on top of a closure that never knew a grid existed.
-The paper's route applies two filters instead: the LES filter $f^\Delta$ picks
-the physics you want to keep, and the grid filter $f^h$ makes the equation
-discrete — both steps exact. Click around:
-
-<ThreePathsMap client:visible />
-
-The routes end at equations of identical shape, but they are not the same
-equation. On the discretize-first route, the single approximation step has a
-well-defined, exact target: the **residual flux**
+It is also useless as it stands, because the flux at the faces needs $u$, and
+a coarse grid only carries $\bar{u}$. So a code replaces $F(u)$ by a numerical
+flux $F_h(\bar{u})$, built from neighbouring cell averages. That replacement is
+the only approximation in the method, and what it throws away has a name:
 
 $$
-\tau^{\Delta,h}(u) = \overline{r(u)}^\Delta - r^h\!\left(\bar{u}^{\Delta,h}\right).
+\partial_t \bar{u} + \partial_x^h F_h(\bar{u}) = - \partial_x^h \tau,
+\qquad
+\tau = F(u) - F_h(\bar{u}).
 $$
 
-Look closely at the second term: it contains $r^h$, the *numerical* flux —
-your actual scheme, interpolations, central differences and all. The
-discretization error is not floating around outside the closure problem; it is
-a term **inside the stress**, where a closure model can finally see it. If
-your scheme is dissipative (upwind), $\tau^{\Delta,h}$ automatically asks the
-closure for *less* dissipation; if it is a crisp central scheme, it asks for
-more. Implicit and explicit LES stop being different philosophies and become
-different values in the same expression.
+Everything a coarse simulation gets wrong sits in $\tau$, the **residual
+flux**. (In three dimensions it becomes a stress.) Look at what is inside it:
+$F_h$, your scheme, interpolations and all. The discretization error is not a
+separate tax on top of the turbulence closure problem. It is part of the same
+term.
 
-Does it hold up? The paper runs the brutal test: a 13 500-cell Burgers DNS
-computes $\tau^{\Delta,h}(u)$ at every time step and injects it into a
-300-cell coarse simulation, over 1000 random initial conditions. With the
-classical stress as the injected "closure", the coarse run drifts to **7%
-error** (at $\Delta = 4h$; 16% in the implicit-LES limit). With
-$\tau^{\Delta,h}$: error at **machine precision**, every grid, every filter
-width. Not small — zero. It is the closure problem's rarest commodity: a
-ground truth.
+## One residual, three reasons
 
-## How much of your "turbulence" is actually your grid?
+Add and subtract, and $\tau$ comes apart into three differences, each with its
+own cause:
 
-Splitting $\tau^{\Delta,h}$ into the classical part plus the two
-discretization parts (numerical flux and discrete divergence) tells you how
-big the blind spot of a classical closure is. The answer depends entirely on
-the ratio of filter width to grid spacing:
+$$
+\tau =
+\underbrace{\overline{F(u)} - F(\bar{u})}_{\text{physics}}
++ \underbrace{F(\bar{u}) - F_h(\bar{u})}_{\text{your flux}}
++ \underbrace{F(u) - \overline{F(u)}}_{\text{your divergence}} .
+$$
+
+- **Physics.** Averaging does not commute with a nonlinear flux: the average
+  of $u^2$ is not the square of the average. This is the classical subgrid
+  stress, the object that sixty years of closure models, from Smagorinsky to
+  neural networks, are aimed at.
+- **Your flux.** The numerical flux is not the flux. A central scheme and an
+  upwind scheme disagree here, and both disagree with $F$.
+- **Your divergence.** The swap wants the flux *at the faces* of a cell, and
+  the classical term is built from the flux averaged over a cell width. This
+  bracket is what it costs to replace $\partial_x$ by $\partial_x^h$.
+
+Classical large-eddy simulation keeps the first bracket and files the other
+two under numerical error, small if the grid is fine enough. Whether they are
+small is something you can check.
+
+## Watch it be exact
+
+Below, a direct numerical simulation (DNS) of Burgers' equation runs next to a
+coarse simulation with 45 times fewer cells. The bars are the cell averages of
+the DNS, which is the solution the coarse run is *supposed* to produce. The
+dots are the coarse run. It uses $F_h$, and it is handed whichever brackets of
+$\tau$ you leave switched on, computed from the DNS as it goes.
+
+<TwinSimulation client:visible />
+
+With all three brackets on, the dots do not approximate the bars. They are the
+bars: the error sits at $10^{-15}$, the round-off floor of double precision,
+for as long as the simulation runs. No closure model can do this, because no
+model gets to see $u$. The point is that the target a model should aim for
+exists, and that it is $\tau$, not its first bracket.
+
+Three things to try:
+
+- **Switch off *your divergence* in the middle of a run.** The error leaves
+  the round-off band at once. It jumps about eleven orders of magnitude in a
+  single time step and is at the percent level a moment later.
+- **Leave only *physics* on.** This is the classical recipe with perfect
+  knowledge of the classical term, and the coarse run still wanders off by
+  tens of percent.
+- **Switch the coarse scheme to upwind.** The flow is the same and so is the
+  target, but the middle bracket changes, and the exact $\tau$ flips from
+  removing energy to handing it back: an upwind scheme already dissipates more
+  than it should. Now feed that run only *physics*. In most flows it does
+  worse than feeding it nothing at all.
+
+## Same flow, two truths
+
+That last experiment is the one I would remember. The residual flux is not a
+property of the turbulence. It is a property of the turbulence *and* the
+scheme used to simulate it. Change the scheme and the right answer for the
+closure changes with it, down to its sign.
+
+This takes the air out of an old argument. *Explicit* large-eddy simulation
+adds a model on top of a scheme that does not dissipate. *Implicit*
+large-eddy simulation lets a dissipative scheme do the model's job. In the
+figure above these are not rival philosophies. They are one expression,
+$\tau$, evaluated with two different $F_h$, and in both cases $\tau$ says how
+much is left for a model to do. It also says why a closure calibrated in one
+code should not be expected to work in another: part of what it was fitted to
+was the first code's middle bracket.
+
+## How much of your turbulence is your grid?
+
+So far the grid was the only filter. Large-eddy simulation usually thinks of a
+second, wider filter of width $\Delta$ that selects the scales to keep, and
+nothing stops you from stacking one on top of the grid's. The three brackets
+survive, with the bar now meaning both filters. What you cannot do is remove
+the grid's filter. You only choose what to put on top of it. (To leading
+order, the stack acts like a single filter of width $\sqrt{\Delta^2 + h^2}$.)
+
+How much of $\tau$ is then discretization, meaning the second and third
+brackets, depends on the ratio $\Delta / h$:
 
 <div class="xcl-zones">
   <div class="xcl-zone">
     <div class="xcl-zone-bar"><div class="xcl-zone-grid" style="height: 72%"><span>72%</span></div></div>
-    <div class="xcl-zone-name">Δ = 0 <em>implicit LES: the grid is the only filter</em></div>
+    <div class="xcl-zone-name">Δ = 0 <em>the grid is the only filter</em></div>
   </div>
   <div class="xcl-zone">
     <div class="xcl-zone-bar"><div class="xcl-zone-grid" style="height: 25%"><span>~25%</span></div></div>
@@ -122,143 +175,70 @@ the ratio of filter width to grid spacing:
   </div>
   <div class="xcl-zone">
     <div class="xcl-zone-bar"><div class="xcl-zone-grid" style="height: 2%"><span>&lt;1%</span></div></div>
-    <div class="xcl-zone-name">Δ = 32h <em>explicit LES: textbook theory applies</em></div>
+    <div class="xcl-zone-name">Δ = 32h <em>the textbook limit</em></div>
   </div>
-  <div class="xcl-zones-caption">Share of the residual flux that is discretization error rather than classical subgrid stress (Burgers ensemble, central scheme). Common practice lives at 0 ≤ Δ/h ≤ 4 — the left two bars.</div>
+  <div class="xcl-zones-caption">Share of the residual flux that is discretization rather than classical subgrid stress. Measured in the paper on Burgers turbulence with a central scheme.</div>
 </div>
 
-At $\Delta = 32h$ the classical theory is vindicated — and nobody runs there,
-because it wastes a factor 32 of resolution. Where simulations actually live,
-between $\Delta = 0$ and $4h$, **a quarter to nearly three quarters of the
-thing you are modeling is your own discretization**. The classical framework
-handles this with folklore ("let the filter width absorb the grid effects");
-the exact expression just accounts for it.
+At $\Delta = 32h$ the textbook picture is right, and nobody computes there,
+because it spends a factor 32 in resolution on scales that are then filtered
+away. Where simulations are actually run, between $\Delta = 0$ and $4h$, a
+quarter to nearly three quarters of what a closure is asked to model is the
+discretization.
 
-## Then 3D happens: pressure is geometry
+## What this is good for
 
-Burgers is a warm-up; the incompressible Navier–Stokes equations bring a
-constraint: $\nabla \cdot u = 0$. The pressure is not really physics here — it
-is a Lagrange multiplier, and the cleanest way to see it is geometric. Think
-of every velocity field as a point in a huge vector space. The
-divergence-free fields form a subspace — in this cartoon, a line. The
-pressure gradient is precisely the correction that moves your field onto that
-subspace, orthogonally. Drag the field around:
+Nobody can run a DNS next to every coarse simulation, so the figure above is a
+certificate, not a method. What it certifies is the target.
 
-<ProjectionPlayground client:visible />
+In the paper we refit the simplest closure there is, the one-coefficient
+Smagorinsky model, against $\tau$ instead of against its first bracket. With a
+central scheme the coefficient comes out larger, because it now carries the
+dissipation that the discretization asks for, and the coarse simulations
+improve, most clearly when the grid is the only filter. For closures with
+thousands of parameters, trained directly on such data, the choice of target
+matters far more. That was the lesson of
+[an earlier paper](https://doi.org/10.1016/j.jcp.2024.113577).
 
-The paper uses this projection $\pi$ (and a cousin that acts on stress
-tensors) to eliminate the pressure entirely and write Navier–Stokes as a
-self-contained conservation law for the velocity — which is what lets the
-whole filter-swap machinery from 1D go through. But the projection charges a
-price: computing it means solving a Poisson equation, so it couples every
-point in the domain to every other point. And on the coarse grid, the
-filtered field is *not* discretely divergence-free, so it must be re-projected
-with the discrete projector, which is baked into the exact stress. The
-consequence is worth italics: **the exact unresolved stress is non-local in
-the velocity field.** A closure model that looks only at its own grid
-neighborhood cannot represent it, no matter how many parameters it has.
+The price is that $\tau$ is married to your grid and your scheme. Change
+either and the target has to be computed again, and a closure fitted to it
+has to be recalibrated. That dependence was there all along. The exact
+expression only makes it visible.
 
-## The exact stress is not even symmetric
+## Two more boxes
 
-The second 3D surprise comes from the filter-swap identity itself. In 3D the
-grid filter splits into face averages: swapping $\partial_j$ for the discrete
-difference $\partial^h_j$ forces the stress component $\xi_{ij}$ to be
-averaged over the cell face *orthogonal to direction $j$*:
+Everything here came from one move: integrate a derivative over a cell, and
+what remains lives on the boundary of the cell. In one dimension that boundary
+is two points. Two other boxes are worth opening.
 
-<div class="xcl-sym">
-  <figure class="xcl-sym-fig">
-    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its top face highlighted">
-      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
-      <line x1="40" y1="30" x2="155" y2="30" class="xcl-sym-face" />
-      <text x="97" y="20" text-anchor="middle" class="xcl-sym-facelabel">face ⊥ x₂</text>
-      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₁₂</text>
-      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
-      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
-      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
-      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
-    </svg>
-    <figcaption>ξ₁₂: averaged over a <em>horizontal</em> face</figcaption>
-  </figure>
-  <figure class="xcl-sym-fig">
-    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its right face highlighted">
-      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
-      <line x1="155" y1="30" x2="155" y2="145" class="xcl-sym-face" />
-      <text x="172" y="87" text-anchor="middle" transform="rotate(90 172 87)" class="xcl-sym-facelabel">face ⊥ x₁</text>
-      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₂₁</text>
-      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
-      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
-      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
-      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
-    </svg>
-    <figcaption>ξ₂₁: same physics, <em>different</em> face</figcaption>
-  </figure>
-</div>
-
-Same underlying stress, averaged over two different surfaces: $\xi_{12} \neq
-\xi_{21}$. The exact unresolved stress in a finite-volume LES is
-**non-symmetric** — it has nine independent components, not six. Meanwhile,
-essentially every structural closure model in existence is built symmetric,
-because the continuous theory said so. Symmetric models are not approximating
-the exact target imperfectly; they are confined to a subspace that provably
-does not contain it.
-
-## The ladder to machine precision
-
-Talk is cheap; the 3D experiment is not. A $500^3$ decaying-turbulence DNS
-runs alongside a $100^3$ coarse simulation, and the DNS computes the
-"closure" term injected into the coarse run — using five candidate stress
-expressions, from the textbook one to the paper's exact one. Each rung of the
-ladder adds one ingredient from this post:
-
-<RstLadder client:visible />
-
-Two readings of this chart. Pessimistic: even with *full DNS data in hand*,
-the textbook stress expression cannot steer a coarse simulation better than
-21% error — the target itself is off. Optimistic: the gap between 2.86% and
-zero is the non-symmetric part, the gap between 6.42% and 2.86% is the
-filter-swap face-averaging, and the jump from 21.2% to 6.42% is simply
-admitting your numerical scheme into the stress. Every ingredient is
-identifiable, and the ladder bottoms out at *exactly* zero.
-
-## Fine, but I can't run a DNS next to my LES
-
-True — DNS-aided LES only certifies the target; it is not a model. The
-practical payoff is what happens when you fit an actual closure *to the right
-target*. The paper redoes the humble Smagorinsky model, fitting its one
-coefficient by least squares against either the classical stress or the exact
-one. Fitted to the exact stress, the coefficient comes out consistently
-larger — it inherits the extra dissipation that the discretization demands —
-and the resulting simulations have lower errors and cleaner spectra, most
-visibly in the implicit-LES regime where discretization effects dominate.
-That is the cheapest possible model gaining accuracy purely from better
-target data. For data-driven closures with thousands of parameters, trained
-directly on residual data, the choice of target is the whole game — that was
-the lesson of
-[our earlier JCP paper](https://doi.org/10.1016/j.jcp.2024.113577), and the
-present paper supplies the exact target it called for.
-
-## What I want you to remember
-
-- **The grid is a filter, and the FVM is exact.** Discretization error is not
-  a separate tax on top of the closure problem — written correctly, it is a
-  term inside the unresolved stress.
-- **The exact target exists.** Feed it back and a coarse turbulence
-  simulation tracks the filtered DNS to machine precision, in 1D and 3D.
-- **It is non-symmetric and non-local.** The symmetric, local closures we
-  have been building for sixty years cannot reach it even in principle — at
-  best they reach the 2.86% rung of the ladder.
-
-One more confession is still owed. This whole story treats space as guilty
-and time as innocent: the equations above are discrete in $x$ and blissfully
-continuous in $t$. But nobody integrates ODEs exactly either — and the time
-step, it turns out, is *also* a filter. That, however, is a story for another
-paper.
+- **A cube.** In three dimensions each face of a cell carries its own average,
+  so two stress components that the textbook calls equal are averaged over
+  different faces, and stop being equal. Add the pressure, and the stress
+  stops being local as well. That is
+  [part two](/posts/2026-11-12-nine-components).
+- **A brick in space-time.** A forward-Euler time step is the same identity
+  along the time axis, with a one-sided average. That is
+  [part three](/posts/2026-07-05-time-integration-as-filtering).
 
 ---
 
-*All numbers in this post are from the
-[paper](https://doi.org/10.1016/j.jcp.2026.114810): the Burgers ensemble
-(13 500-cell DNS, 1000 initial conditions, central scheme) and the 3D
-decaying-turbulence experiment (500³ DNS onto a 100³ grid, Gaussian filter of
-width Δ = 2h). Everything is reproducible with
-[ExactClosure.jl](https://github.com/agdestein/ExactClosure.jl).*
+<details class="xcl-receipts">
+<summary>The numbers behind this post</summary>
+
+- **The live figure** runs in your browser: a 2025-cell DNS of the viscous
+  Burgers equation, 45 coarse cells, forward Euler for both. It is a
+  re-enactment at reduced resolution, not the paper's data. *New flow* draws
+  another random initial condition.
+- **The paper's Burgers experiment** uses a 13 500-cell DNS, coarse grids of
+  300, 900 and 2700 cells, and 1000 random initial conditions. With the grid
+  as the only filter, feeding the coarse run only the classical term leaves a
+  16% error at the end of the run, adding the numerical-flux term leaves 8%,
+  and all three give machine precision. At $\Delta = 4h$ the first two numbers
+  are 7% and 2%.
+- **The proofs**, the construction that makes all of this exact on two nested
+  grids, and the three-dimensional theory are in the
+  [paper](https://doi.org/10.1016/j.jcp.2026.114810). Everything in it is
+  reproducible with
+  [ExactClosure.jl](https://github.com/agdestein/ExactClosure.jl).
+
+</details>

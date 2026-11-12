@@ -7,9 +7,9 @@ const { limit=posts.length } = Astro.props;
   {posts.slice(0,limit).map(post => <a class="writing-row" href={post.href}>
     <EntryArt artwork={post.artwork} kind="writing"/>
     <div class="writing-copy">
-      <span class="date">{dateLabel(post.date)}</span>
+      <span class="date">{dateLabel(post.date)}{post.modified && <span class="updated"> · updated {dateLabel(post.modified)}</span>}</span>
       <h3>{post.title}</h3><p>{post.description}</p>
-      <span class="category">{post.draft?'Draft':post.interactive?'Interactive essay':'Note'}</span>
+      <span class="category">{post.draft?'Draft':post.interactive?'Interactive essay':'Note'}{post.part && ` · Part ${post.part.number} of ${post.part.total}`}</span>
     </div>
     <span class="arrow" aria-hidden="true">↗︎</span>
   </a>)}

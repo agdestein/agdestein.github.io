@@ -1,0 +1,122 @@
+---
+title: Nine components, not six
+date: 2026-07-04
+description: >-
+  In three dimensions the exact unresolved stress of a finite-volume simulation
+  breaks two rules that every textbook closure obeys: it is not symmetric, and
+  it is not local.
+work: exactClosure
+draft: true
+---
+
+import ProjectionPlayground from '../components/ProjectionPlayground.vue';
+import RstLadder from '../components/RstLadder.vue';
+import '../styles/2026-07-04-exact-closure.css';
+import RelatedPublications from '../components/RelatedPublications.astro';
+
+**The second companion to our paper:**
+
+<RelatedPublications work="exactClosure" />
+
+[Your grid is a filter](/posts/2026-07-04-exact-closure) showed, in one
+dimension, that a coarse finite-volume simulation leaves behind an exact,
+computable stress. This part follows the same idea into the three-dimensional
+incompressible Navier–Stokes equations, where it breaks two rules that every
+textbook closure obeys.
+
+*This page currently holds the three-dimensional sections of the original
+post, unchanged. They are waiting for their own rewrite.*
+
+## Then 3D happens: pressure is geometry
+
+Burgers is a warm-up; the incompressible Navier–Stokes equations bring a
+constraint: $\nabla \cdot u = 0$. The pressure is not really physics here — it
+is a Lagrange multiplier, and the cleanest way to see it is geometric. Think
+of every velocity field as a point in a huge vector space. The
+divergence-free fields form a subspace — in this cartoon, a line. The
+pressure gradient is precisely the correction that moves your field onto that
+subspace, orthogonally. Drag the field around:
+
+<ProjectionPlayground client:visible />
+
+The paper uses this projection $\pi$ (and a cousin that acts on stress
+tensors) to eliminate the pressure entirely and write Navier–Stokes as a
+self-contained conservation law for the velocity — which is what lets the
+whole filter-swap machinery from 1D go through. But the projection charges a
+price: computing it means solving a Poisson equation, so it couples every
+point in the domain to every other point. And on the coarse grid, the
+filtered field is *not* discretely divergence-free, so it must be re-projected
+with the discrete projector, which is baked into the exact stress. The
+consequence is worth italics: **the exact unresolved stress is non-local in
+the velocity field.** A closure model that looks only at its own grid
+neighborhood cannot represent it, no matter how many parameters it has.
+
+## The exact stress is not even symmetric
+
+The second 3D surprise comes from the filter-swap identity itself. In 3D the
+grid filter splits into face averages: swapping $\partial_j$ for the discrete
+difference $\partial^h_j$ forces the stress component $\xi_{ij}$ to be
+averaged over the cell face *orthogonal to direction $j$*:
+
+<div class="xcl-sym">
+  <figure class="xcl-sym-fig">
+    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its top face highlighted">
+      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
+      <line x1="40" y1="30" x2="155" y2="30" class="xcl-sym-face" />
+      <text x="97" y="20" text-anchor="middle" class="xcl-sym-facelabel">face ⊥ x₂</text>
+      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₁₂</text>
+      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
+      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
+      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
+      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
+    </svg>
+    <figcaption>ξ₁₂: averaged over a <em>horizontal</em> face</figcaption>
+  </figure>
+  <figure class="xcl-sym-fig">
+    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its right face highlighted">
+      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
+      <line x1="155" y1="30" x2="155" y2="145" class="xcl-sym-face" />
+      <text x="172" y="87" text-anchor="middle" transform="rotate(90 172 87)" class="xcl-sym-facelabel">face ⊥ x₁</text>
+      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₂₁</text>
+      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
+      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
+      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
+      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
+    </svg>
+    <figcaption>ξ₂₁: same physics, <em>different</em> face</figcaption>
+  </figure>
+</div>
+
+Same underlying stress, averaged over two different surfaces: $\xi_{12} \neq
+\xi_{21}$. The exact unresolved stress in a finite-volume LES is
+**non-symmetric** — it has nine independent components, not six. Meanwhile,
+essentially every structural closure model in existence is built symmetric,
+because the continuous theory said so. Symmetric models are not approximating
+the exact target imperfectly; they are confined to a subspace that provably
+does not contain it.
+
+## The ladder to machine precision
+
+Talk is cheap; the 3D experiment is not. A $500^3$ decaying-turbulence DNS
+runs alongside a $100^3$ coarse simulation, and the DNS computes the
+"closure" term injected into the coarse run — using five candidate stress
+expressions, from the textbook one to the paper's exact one. Each rung of the
+ladder adds one ingredient from this post:
+
+<RstLadder client:visible />
+
+Two readings of this chart. Pessimistic: even with *full DNS data in hand*,
+the textbook stress expression cannot steer a coarse simulation better than
+21% error — the target itself is off. Optimistic: the gap between 2.86% and
+zero is the non-symmetric part, the gap between 6.42% and 2.86% is the
+filter-swap face-averaging, and the jump from 21.2% to 6.42% is simply
+admitting your numerical scheme into the stress. Every ingredient is
+identifiable, and the ladder bottoms out at *exactly* zero.
+
+---
+
+*The numbers on this page are from the
+[paper](https://doi.org/10.1016/j.jcp.2026.114810): the 3D decaying-turbulence
+experiment (500³ DNS onto a 100³ grid, Gaussian filter of width Δ = 2h).
+Everything is reproducible with
+[ExactClosure.jl](https://github.com/agdestein/ExactClosure.jl).*
