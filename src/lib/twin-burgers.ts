@@ -49,7 +49,7 @@ export interface Terms {
 }
 
 /** Small seeded generator, so that the server render and the browser agree. */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -66,7 +66,7 @@ function mulberry32(seed: number): () => number {
 // whole run (which only uses the four basic operations) is reproducible.
 const TWO_PI = 2 * Math.PI;
 
-function cosine(x: number): number {
+export function cosine(x: number): number {
   const turns = x / TWO_PI;
   let r = (turns - Math.floor(turns)) * TWO_PI;
   if (r > Math.PI) r -= TWO_PI;
@@ -81,7 +81,7 @@ function cosine(x: number): number {
 }
 
 /** exp(−y) for y ≥ 0: Taylor series of exp(y / 64), squared six times. */
-function expNegative(y: number): number {
+export function expNegative(y: number): number {
   const z = y / 64;
   let term = 1;
   let sum = 1;
@@ -94,13 +94,34 @@ function expNegative(y: number): number {
 }
 
 /** Energy-conserving central flux at the face between `ua` and `ub`. */
-function central(ua: number, ub: number, visc: number, h: number): number {
+export function central(ua: number, ub: number, visc: number, h: number): number {
   return ((ua + ub) * (ua + ub)) / 8 - (visc * (ub - ua)) / h;
 }
 
 /** Dissipative first-order upwind flux at the face between `ua` and `ub`. */
-function upwind(ua: number, ub: number, visc: number, h: number): number {
+export function upwind(ua: number, ub: number, visc: number, h: number): number {
   return (ua + ub > 0 ? ua * ua : ub * ub) / 2 - (visc * (ub - ua)) / h;
+}
+
+/** Random field with a bump energy spectrum at `kpeak`, written to the fine grid `u`. */
+export function randomField(setup: TwinSetup, seed: number, u: Float64Array): void {
+  const { length, kpeak, energy } = setup;
+  const random = mulberry32(seed);
+  const n = u.length;
+  const kmax = Math.ceil(4 * kpeak);
+  u.fill(0);
+  for (let k = 1; k <= kmax; k++) {
+    const s = k / kpeak;
+    const amplitude = s * s * s * s * expNegative(2 * s * s);
+    const phase = TWO_PI * random();
+    for (let i = 0; i < n; i++) {
+      u[i] += amplitude * cosine((TWO_PI * k * (i + 0.5)) / n + phase);
+    }
+  }
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += u[i] * u[i];
+  const scale = Math.sqrt(energy / ((sum / 2) * (length / n)));
+  for (let i = 0; i < n; i++) u[i] *= scale;
 }
 
 export class TwinBurgers {
@@ -145,23 +166,7 @@ export class TwinBurgers {
 
   /** New random initial field with a bump spectrum; the coarse run starts on ū. */
   reset(seed: number): void {
-    const { length, kpeak, energy } = this.setup;
-    const random = mulberry32(seed);
-    const n = this.nFine;
-    const kmax = Math.ceil(4 * kpeak);
-    this.u.fill(0);
-    for (let k = 1; k <= kmax; k++) {
-      const s = k / kpeak;
-      const amplitude = s * s * s * s * expNegative(2 * s * s);
-      const phase = TWO_PI * random();
-      for (let i = 0; i < n; i++) {
-        this.u[i] += amplitude * cosine((TWO_PI * k * (i + 0.5)) / n + phase);
-      }
-    }
-    let sum = 0;
-    for (let i = 0; i < n; i++) sum += this.u[i] * this.u[i];
-    const scale = Math.sqrt(energy / ((sum / 2) * (length / n)));
-    for (let i = 0; i < n; i++) this.u[i] *= scale;
+    randomField(this.setup, seed, this.u);
     this.time = 0;
     this.steps = 0;
     this.filter();

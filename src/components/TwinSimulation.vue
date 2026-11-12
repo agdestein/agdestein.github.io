@@ -17,18 +17,33 @@
           <span class="twin-math"><i>F</i>(<i>u</i>) − <span class="twin-ov"><i>F</i>(<i>u</i>)</span></span>
           <span class="twin-name"><svg viewBox="0 0 22 4" aria-hidden="true"><line x1="1" y1="2" x2="21" y2="2" /></svg>your divergence<span class="twin-state">{{ terms.divergence ? 'on' : 'off' }}</span></span>
         </button>
+        <template v-if="clock">
+          <span class="twin-plus">+</span>
+          <button type="button" class="twin-term twin-clock" aria-label="Time step part: the flux averaged over the time step minus the flux at the start of the step" :aria-pressed="terms.time" @click="toggle('time')">
+            <span class="twin-math">⟨<i>F</i>(<i>u</i>)⟩ − <i>F</i>(<i>u</i>)</span>
+            <span class="twin-name"><svg viewBox="0 0 22 4" aria-hidden="true"><line x1="1" y1="2" x2="21" y2="2" /></svg>your time step<span class="twin-state">{{ terms.time ? 'on' : 'off' }}</span></span>
+          </button>
+        </template>
       </div>
-      <div class="twin-scheme" role="group" aria-label="Coarse numerical flux">
-        <span class="twin-label">Coarse scheme <i>F</i><sub>h</sub></span>
-        <div class="twin-segment">
-          <button type="button" :aria-pressed="scheme === 'central'" @click="setScheme('central')">Central</button>
-          <button type="button" :aria-pressed="scheme === 'upwind'" @click="setScheme('upwind')">Upwind</button>
+      <div class="twin-settings">
+        <label v-if="clock" class="twin-step">
+          <span class="twin-label">Coarse time step Δ<i>t</i></span>
+          <input type="range" min="0" :max="STRIDES.length - 1" step="1" :value="strideIndex"
+            :aria-valuetext="`${stepText}, CFL number ${view.cfl}`" @input="setStride(Number(($event.target as HTMLInputElement).value))" />
+          <span class="twin-step-value"><strong>{{ stepText }}</strong> · CFL {{ view.cfl }}</span>
+        </label>
+        <div class="twin-scheme" role="group" aria-label="Coarse numerical flux">
+          <span class="twin-label">Coarse scheme <i>F</i><sub>h</sub></span>
+          <div class="twin-segment">
+            <button type="button" :aria-pressed="scheme === 'central'" @click="setScheme('central')">Central</button>
+            <button type="button" :aria-pressed="scheme === 'upwind'" @click="setScheme('upwind')">Upwind</button>
+          </div>
         </div>
       </div>
     </div>
 
     <svg :viewBox="`0 0 ${W} ${H}`" class="twin-svg twin-main" role="img"
-      :aria-label="`Burgers flow at time ${view.time.toFixed(2)}: a fine direct simulation, its averages over ${setup.nCoarse} coarse cells, and a coarse simulation fed the selected residual flux. ${verdict}`">
+      :aria-label="`Burgers flow at time ${view.time.toFixed(2)}: a fine direct simulation, its averages over ${setup.nCoarse} coarse cells, and a coarse simulation fed the selected residual flux${clock ? `, taking one time step for every ${stride} of the direct simulation` : ''}. ${verdict}`">
       <defs><clipPath :id="`${uid}-main`"><rect :x="PL" :y="PT" :width="W - PL - PR" :height="H - PT - PB" /></clipPath></defs>
       <line :x1="PL" :y1="yPix(0)" :x2="W - PR" :y2="yPix(0)" class="twin-axis" />
       <path :d="tickPath" class="twin-ticks" />
@@ -42,7 +57,7 @@
 
     <div class="twin-legend">
       <span><span class="twin-key twin-key-dns"></span>DNS <i>u</i></span>
-      <span><span class="twin-key twin-key-bars"></span>filtered DNS <span class="twin-ov"><i>u</i></span> (cell averages)</span>
+      <span><span class="twin-key twin-key-bars"></span>filtered DNS <span class="twin-ov"><i>u</i></span> (cell averages{{ clock ? ', at the last coarse step' : '' }})</span>
       <span><span class="twin-key twin-key-dots"></span>coarse run fed <i>τ</i></span>
       <span class="twin-count">{{ setup.nCoarse }} coarse cells · {{ nFine }} DNS cells</span>
     </div>
@@ -54,7 +69,7 @@
           <span class="twin-direction">Exact <i>τ</i> is <strong>{{ direction }}</strong></span>
         </div>
         <svg :viewBox="`0 0 ${SW} ${SH}`" class="twin-svg" role="img"
-          :aria-label="`The three parts of the residual flux along the domain. The exact residual flux is ${direction}.`">
+          :aria-label="`The ${clock ? 'four' : 'three'} parts of the residual flux along the domain. The exact residual flux is ${direction}.`">
           <defs><clipPath :id="`${uid}-stress`"><rect :x="SL" :y="ST" :width="SW - SL - SR" :height="SH - ST - SB" /></clipPath></defs>
           <line :x1="SL" :y1="SMID" :x2="SW - SR" :y2="SMID" class="twin-axis" />
           <text :x="SW - SR" :y="ST + 8" text-anchor="end" class="twin-svgtext">scale ±{{ view.scale }}</text>
@@ -62,6 +77,7 @@
             <path :d="view.physics" class="twin-part twin-part-physics" :class="{ 'twin-off': !terms.physics }" />
             <path :d="view.flux" class="twin-part twin-part-flux" :class="{ 'twin-off': !terms.flux }" />
             <path :d="view.divergence" class="twin-part twin-part-divergence" :class="{ 'twin-off': !terms.divergence }" />
+            <path v-if="clock" :d="view.clock" class="twin-part twin-part-clock" :class="{ 'twin-off': !terms.time }" />
           </g>
         </svg>
       </div>
@@ -98,7 +114,7 @@
     <p class="twin-verdict">{{ verdict }}</p>
     <p class="twin-sr" aria-live="polite">{{ announcement }}</p>
     <p class="twin-note">
-      Changing a bracket or the scheme restarts the coarse run from the filtered DNS at that instant.
+      Changing a bracket{{ clock ? ', the scheme or the time step' : ' or the scheme' }} restarts the coarse run from the filtered DNS at that instant.
       <span class="illustration-note">Live in-browser re-enactment at reduced resolution, not the paper's data.</span>
     </p>
   </div>
@@ -106,7 +122,14 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useId } from 'vue'
-import { TwinBurgers, type CoarseFlux, type Terms, type TwinSetup } from '../lib/twin-burgers'
+import { type CoarseFlux, type TwinSetup } from '../lib/twin-burgers'
+import { TwinSpaceTime, type SpaceTimeTerms } from '../lib/twin-spacetime'
+
+// With `clock`, the coarse run is coarse in time as well: it takes one step for
+// every `stride` DNS steps, and the residual flux gets a fourth part. Without
+// it, both runs share the DNS time step and that part is zero.
+const props = defineProps<{ clock?: boolean }>()
+const clock = props.clock === true
 
 // Reduced-resolution counterpart of the paper's Burgers experiment: the same
 // compression factor (45) and schemes, with a coarser DNS and larger viscosity
@@ -124,6 +147,8 @@ const T_END = 2
 const POSTER_TIME = 0.6
 const RUN_SECONDS = 16
 const TOTAL_STEPS = Math.round(T_END / setup.dt)
+// DNS steps per coarse step. All of them divide the length of the run.
+const STRIDES = clock ? [1, 25, 50, 100, 250, 500] : [1]
 const nFine = setup.nCoarse * setup.comp
 const uid = useId()
 
@@ -179,7 +204,10 @@ const centerX = Array.from({ length: setup.nCoarse }, (_, i) => xPix((i + 0.5) *
 const faceX = Array.from({ length: setup.nCoarse + 1 }, (_, i) => sxPix(i * hCoarse).toFixed(1))
 const tickPath = edgeX.map(x => `M${x},${H - PB}v5`).join('')
 
-const terms = reactive<Terms>({ physics: true, flux: true, divergence: true })
+const terms = reactive<SpaceTimeTerms>({ physics: true, flux: true, divergence: true, time: clock })
+const strideIndex = ref(clock ? 3 : 0)
+const stride = computed(() => STRIDES[strideIndex.value])
+const stepText = computed(() => `${stride.value} DNS ${stride.value === 1 ? 'step' : 'steps'}`)
 const scheme = ref<CoarseFlux>('central')
 const status = ref<'poster' | 'playing' | 'paused' | 'finished'>('poster')
 const ghosts = shallowRef<string[]>([])
@@ -190,10 +218,13 @@ let traceT: number[] = [0]
 let traceE: number[] = [0]
 // Running maximum of the residual-flux parts, for the strip scale.
 let running = 0
-const sim = new TwinBurgers(setup, seed)
+const sim = new TwinSpaceTime(setup, seed, stride.value)
+// Coarse steps already in the error trace.
+let recorded = 0
 
 function record(): void {
-  traceT.push(sim.time)
+  recorded = sim.nodes
+  traceT.push(sim.nodeTime)
   traceE.push(sim.error())
 }
 
@@ -228,14 +259,14 @@ function snapshot() {
   let transfer = 0
   let peak = 0
   for (let i = 0; i < n; i++) {
-    peak = Math.max(peak, Math.abs(sim.physics[i]), Math.abs(sim.flux[i]), Math.abs(sim.divergence[i]))
+    peak = Math.max(peak, Math.abs(sim.physics[i]), Math.abs(sim.flux[i]), Math.abs(sim.divergence[i]), Math.abs(sim.timePart[i]))
     const yb = yPix(ubar[i]).toFixed(1)
     const yv = yPix(clamp(v[i], 2 * YMAX)).toFixed(1)
     bars += `M${edgeX[i]},${yb}H${edgeX[i + 1]}`
     gaps += `M${centerX[i]},${yv}V${yb}`
     dots += `M${centerX[i]},${yv}h0`
     // Energy the exact residual flux removes from the filtered field at face i.
-    const tau = sim.physics[i] + sim.flux[i] + sim.divergence[i]
+    const tau = sim.physics[i] + sim.flux[i] + sim.divergence[i] + sim.timePart[i]
     const jump = ubar[i + 1 === n ? 0 : i + 1] - ubar[i]
     drain -= tau * jump
     transfer += Math.abs(tau * jump)
@@ -247,6 +278,7 @@ function snapshot() {
   return {
     scale: String(scale),
     time: sim.time,
+    cfl: sim.cfl().toFixed(2),
     error,
     balance: transfer > 0 ? drain / transfer : 0,
     dns,
@@ -256,8 +288,9 @@ function snapshot() {
     physics: partPath(sim.physics, scale),
     flux: partPath(sim.flux, scale),
     divergence: partPath(sim.divergence, scale),
+    clock: partPath(sim.timePart, scale),
     trace: tracePath(),
-    headX: exPix(sim.time).toFixed(1),
+    headX: exPix(sim.nodeTime).toFixed(1),
     headY: ePix(Number.isFinite(log) ? Math.min(log, EMAX) : EMAX).toFixed(1),
   }
 }
@@ -265,7 +298,7 @@ function snapshot() {
 // The poster frame (also the server-rendered fallback): a run with the full
 // residual flux, advanced far enough that the shocks have formed.
 while (sim.time < POSTER_TIME - setup.dt / 2) {
-  sim.advance(10, terms, scheme.value)
+  sim.advance(clock ? stride.value : 10, terms, scheme.value)
   record()
 }
 const view = shallowRef(snapshot())
@@ -273,11 +306,13 @@ const view = shallowRef(snapshot())
 let frame = 0
 let last = 0
 let budget = 0
-let active: Terms = { ...terms }
+let active: SpaceTimeTerms = { ...terms }
 
 function rewind(keepGhost: boolean): void {
   if (keepGhost && traceT.length > 2) ghosts.value = [...ghosts.value.slice(-1), tracePath()]
   sim.reset(seed)
+  sim.resync(stride.value)
+  recorded = 0
   traceT = [0]
   traceE = [0]
   budget = 0
@@ -300,7 +335,7 @@ function tick(now: number): void {
   budget -= count
   if (count > 0) {
     sim.advance(count, active, scheme.value)
-    record()
+    if (sim.nodes !== recorded) record()
   }
   view.value = snapshot()
   if (sim.steps >= TOTAL_STEPS || !Number.isFinite(view.value.error)) {
@@ -342,14 +377,20 @@ function applyChange(): void {
   if (status.value === 'poster') rewind(false)
   else if (status.value === 'finished') rewind(true)
   else {
-    sim.resync()
+    sim.resync(stride.value)
     record()
   }
   view.value = snapshot()
   start()
 }
 
-function toggle(key: keyof Terms): void {
+function setStride(index: number): void {
+  if (strideIndex.value === index) return
+  strideIndex.value = index
+  applyChange()
+}
+
+function toggle(key: keyof SpaceTimeTerms): void {
   terms[key] = !terms[key]
   applyChange()
 }
@@ -399,6 +440,7 @@ const direction = computed(() => {
   --twin-flux: var(--series-3);
   --twin-divergence: var(--series-4);
   --twin-run: var(--series-5);
+  --twin-clock: var(--series-1);
   margin: 1.5rem 0 2rem;
   padding: 1rem 1.1rem 0.9rem;
   background: var(--surface);
@@ -447,6 +489,7 @@ const direction = computed(() => {
 }
 .twin-flux { --c: var(--twin-flux); }
 .twin-divergence { --c: var(--twin-divergence); }
+.twin-clock { --c: var(--twin-clock); }
 .twin-term:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
 .twin-term[aria-pressed='false'] {
   border-style: dashed;
@@ -468,6 +511,7 @@ const direction = computed(() => {
 .twin-name line { stroke: var(--c); stroke-width: 2; }
 .twin-flux .twin-name line { stroke-dasharray: 6 3; }
 .twin-divergence .twin-name line { stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.twin-clock .twin-name line { stroke-dasharray: 9 3 2 3; }
 .twin-state {
   padding: 0 5px;
   border-radius: 999px;
@@ -483,7 +527,12 @@ const direction = computed(() => {
 }
 .twin-label i, .twin-label sub { text-transform: none; font-size: 13px; }
 .twin-label sub { font-size: 10px; }
+.twin-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1.25rem; }
 .twin-scheme { display: flex; flex-direction: column; gap: 4px; }
+.twin-step { display: flex; flex-direction: column; gap: 2px; min-width: 190px; }
+.twin-step input { accent-color: var(--twin-clock); }
+.twin-step-value { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.twin-step-value strong { color: var(--ink); }
 .twin-segment {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -554,6 +603,7 @@ const direction = computed(() => {
 .twin-part-physics { stroke: var(--twin-physics); }
 .twin-part-flux { stroke: var(--twin-flux); stroke-dasharray: 6 3; }
 .twin-part-divergence { stroke: var(--twin-divergence); stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.twin-part-clock { stroke: var(--twin-clock); stroke-dasharray: 9 3 2 3; }
 .twin-part.twin-off { opacity: 0.28; }
 .twin-roundoff { fill: var(--twin-run); opacity: 0.1; }
 .twin-ghost { fill: none; stroke: var(--faint); stroke-width: 1.2; opacity: 0.55; }

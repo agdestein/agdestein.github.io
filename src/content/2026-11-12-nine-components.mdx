@@ -2,121 +2,201 @@
 title: Nine components, not six
 date: 2026-07-04
 description: >-
-  In three dimensions the exact unresolved stress of a finite-volume simulation
-  breaks two rules that every textbook closure obeys: it is not symmetric, and
-  it is not local.
+  Every closure model you have used returns a symmetric, local stress. The
+  exact one is neither. Both rules break for the same reason, and the reason
+  is the shape of a grid cell.
 work: exactClosure
 draft: true
 ---
 
-import ProjectionPlayground from '../components/ProjectionPlayground.vue';
-import RstLadder from '../components/RstLadder.vue';
+import FaceAverages from '../components/FaceAverages.vue';
+import PressureReach from '../components/PressureReach.vue';
+import LadderSimulation from '../components/LadderSimulation.vue';
 import '../styles/2026-07-04-exact-closure.css';
 import RelatedPublications from '../components/RelatedPublications.astro';
 
-**The second companion to our paper:**
+**The second interactive companion to our paper:**
 
 <RelatedPublications work="exactClosure" />
 
-[Your grid is a filter](/posts/2026-07-04-exact-closure) showed, in one
-dimension, that a coarse finite-volume simulation leaves behind an exact,
-computable stress. This part follows the same idea into the three-dimensional
-incompressible Navier–Stokes equations, where it breaks two rules that every
-textbook closure obeys.
+[Part one](/posts/2026-07-04-exact-closure) ended with a recipe in one
+dimension: average a conservation law over a grid cell, and what the coarse
+simulation leaves unresolved is a single flux that can be written down
+exactly. A stress tensor in three dimensions looks like the same thing with
+more indices.
 
-*This page currently holds the three-dimensional sections of the original
-post, unchanged. They are waiting for their own rewrite.*
+It is not quite. The textbook grants the unresolved stress two properties: it
+is symmetric, and it is local. Neither survives the trip to a grid. Both are
+lost for the same reason, and the reason is the shape of a box.
 
-## Then 3D happens: pressure is geometry
+## A box has more than one kind of face
 
-Burgers is a warm-up; the incompressible Navier–Stokes equations bring a
-constraint: $\nabla \cdot u = 0$. The pressure is not really physics here — it
-is a Lagrange multiplier, and the cleanest way to see it is geometric. Think
-of every velocity field as a point in a huge vector space. The
-divergence-free fields form a subspace — in this cartoon, a line. The
-pressure gradient is precisely the correction that moves your field onto that
-subspace, orthogonally. Drag the field around:
+In one dimension a cell has two end points, and the filter-swap traded a
+derivative for the difference between them. In three dimensions a cell has six
+faces, in three pairs, and the same trade is the divergence theorem. Write
+$\sigma_{ij}$ for the stress, the flux of $i$-momentum in direction $j$. Then,
+for each $i$,
 
-<ProjectionPlayground client:visible />
+$$
+\overline{\partial_1 \sigma_{i1} + \partial_2 \sigma_{i2} + \partial_3 \sigma_{i3}}
+= \partial_1^h \langle \sigma_{i1} \rangle_1
++ \partial_2^h \langle \sigma_{i2} \rangle_2
++ \partial_3^h \langle \sigma_{i3} \rangle_3 .
+$$
 
-The paper uses this projection $\pi$ (and a cousin that acts on stress
-tensors) to eliminate the pressure entirely and write Navier–Stokes as a
-self-contained conservation law for the velocity — which is what lets the
-whole filter-swap machinery from 1D go through. But the projection charges a
-price: computing it means solving a Poisson equation, so it couples every
-point in the domain to every other point. And on the coarse grid, the
-filtered field is *not* discretely divergence-free, so it must be re-projected
-with the discrete projector, which is baked into the exact stress. The
-consequence is worth italics: **the exact unresolved stress is non-local in
-the velocity field.** A closure model that looks only at its own grid
-neighborhood cannot represent it, no matter how many parameters it has.
+On the left, the bar is the average over a cell of the force on the fluid. On
+the right, $\langle \cdot \rangle_j$ is the average over a face normal to
+direction $j$, and $\partial_j^h$ is the difference between the two opposite
+faces, divided by $h$. Nothing is approximated. The momentum in a cell changes
+by what passes through its faces.
 
-## The exact stress is not even symmetric
+Now look at which component sits on which face. Each term has its own:
+$\sigma_{i1}$ is averaged over the faces normal to $x_1$, and $\sigma_{i2}$
+over those normal to $x_2$. A grid cell never sees "the stress". It sees each
+column of it through a different window.
 
-The second 3D surprise comes from the filter-swap identity itself. In 3D the
-grid filter splits into face averages: swapping $\partial_j$ for the discrete
-difference $\partial^h_j$ forces the stress component $\xi_{ij}$ to be
-averaged over the cell face *orthogonal to direction $j$*:
+## Same stress, two windows
 
-<div class="xcl-sym">
-  <figure class="xcl-sym-fig">
-    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its top face highlighted">
-      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
-      <line x1="40" y1="30" x2="155" y2="30" class="xcl-sym-face" />
-      <text x="97" y="20" text-anchor="middle" class="xcl-sym-facelabel">face ⊥ x₂</text>
-      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₁₂</text>
-      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
-      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
-      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
-      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
-    </svg>
-    <figcaption>ξ₁₂: averaged over a <em>horizontal</em> face</figcaption>
-  </figure>
-  <figure class="xcl-sym-fig">
-    <svg viewBox="0 0 190 185" role="img" aria-label="A grid cell with its right face highlighted">
-      <rect x="40" y="30" width="115" height="115" class="xcl-sym-cell" />
-      <line x1="155" y1="30" x2="155" y2="145" class="xcl-sym-face" />
-      <text x="172" y="87" text-anchor="middle" transform="rotate(90 172 87)" class="xcl-sym-facelabel">face ⊥ x₁</text>
-      <text x="97" y="95" text-anchor="middle" class="xcl-sym-xi">ξ₂₁</text>
-      <line x1="40" y1="168" x2="75" y2="168" class="xcl-sym-axis" />
-      <text x="82" y="172" class="xcl-sym-axislabel">x₁</text>
-      <line x1="24" y1="145" x2="24" y2="110" class="xcl-sym-axis" />
-      <text x="18" y="100" class="xcl-sym-axislabel">x₂</text>
-    </svg>
-    <figcaption>ξ₂₁: same physics, <em>different</em> face</figcaption>
-  </figure>
-</div>
+The stress of a fluid is symmetric. $\sigma_{12}$ and $\sigma_{21}$ are the
+same number at every point.
 
-Same underlying stress, averaged over two different surfaces: $\xi_{12} \neq
-\xi_{21}$. The exact unresolved stress in a finite-volume LES is
-**non-symmetric** — it has nine independent components, not six. Meanwhile,
-essentially every structural closure model in existence is built symmetric,
-because the continuous theory said so. Symmetric models are not approximating
-the exact target imperfectly; they are confined to a subspace that provably
-does not contain it.
+Then the box averages them. $\sigma_{12}$ enters the equation for $u_1$
+through a face normal to $x_2$. $\sigma_{21}$ enters the equation for $u_2$
+through a face normal to $x_1$. On a staggered grid these two faces cross at
+right angles, at a corner of the cell. Here is a patch of that one field,
+taken from a simulation, with the two faces drawn on it.
 
-## The ladder to machine precision
+<FaceAverages client:visible />
 
-Talk is cheap; the 3D experiment is not. A $500^3$ decaying-turbulence DNS
-runs alongside a $100^3$ coarse simulation, and the DNS computes the
-"closure" term injected into the coarse run — using five candidate stress
-expressions, from the textbook one to the paper's exact one. Each rung of the
-ladder adds one ingredient from this post:
+The two numbers are averages of the same field around the same point, and they
+disagree. They agree when the cell shrinks to a single value, which is the
+textbook limit, and wherever the field happens to look the same along both
+faces. Switch the map to see where they differ: wherever the stress has
+structure that is finer than the cell and longer in one direction than in the
+other. In a turbulent flow, that is most places.
 
-<RstLadder client:visible />
+So the unresolved stress on a grid has $\tau_{12} \neq \tau_{21}$. In three
+dimensions it has nine independent components, not six.
 
-Two readings of this chart. Pessimistic: even with *full DNS data in hand*,
-the textbook stress expression cannot steer a coarse simulation better than
-21% error — the target itself is off. Optimistic: the gap between 2.86% and
-zero is the non-symmetric part, the gap between 6.42% and 2.86% is the
-filter-swap face-averaging, and the jump from 21.2% to 6.42% is simply
-admitting your numerical scheme into the stress. Every ingredient is
-identifiable, and the ladder bottoms out at *exactly* zero.
+## The pressure will not stay in its lane
+
+An incompressible flow comes with a constraint, $\partial_j u_j = 0$, and a
+pressure $p$ that enforces it. That pressure is not set by the fluid around a
+point. It is set by the whole flow at once. Change the stress in one place,
+and the pressure adjusts everywhere, so that the velocity stays
+divergence-free.
+
+<PressureReach client:visible />
+
+Most of the response stays close to its source. But it fades slowly, and
+there is no distance beyond which it is gone.
+
+In the textbook derivation this is harmless: filter the equations, and the
+filtered pressure becomes the pressure of the filtered flow. On a grid it is
+not harmless, for the reason this post keeps returning to. A coarse simulation
+computes its own pressure, to keep its own field divergence-free on its own
+grid. That pressure can absorb the part of the true one that looks the same on
+every face of a cell. But the box gives each diagonal component its own face,
+$\langle p \rangle_1$ for the first and $\langle p \rangle_2$ for the second,
+and the difference between those is nobody's pressure. It has to go into the
+stress:
+
+$$
+\tau_{ij} = \langle \sigma_{ij}(u) + p \, \delta_{ij} \rangle_j - \sigma^h_{ij}(\bar{u}).
+$$
+
+This is the whole result. The first term is the true stress, pressure
+included, with each component averaged over the face that the box assigns to
+it. The second is the stress that your scheme computes from the coarse field
+$\bar{u}$, exactly as in part one. And since $p$ depends on the flow
+everywhere, so does $\tau$. The exact unresolved stress is not local.
+
+(The same theorem explains why the coarse field needs a pressure of its own.
+Applied to $\partial_j u_j = 0$, it says that the *face* averages of the
+velocity are divergence-free on the grid. Momentum conservation, above, evolves
+*cell* averages, and those are not. So $\bar{u}$ is the cell average,
+projected back onto fields that the coarse grid considers divergence-free.)
+
+## The ladder, live
+
+Does any of this matter, or are these corrections to corrections? The test is
+the one from part one, moved up a dimension. Below, a two-dimensional
+turbulent flow is simulated directly, and six coarse simulations run alongside
+it on a grid five times coarser in each direction. All six use the same
+scheme. They differ only in what they are fed from the DNS.
+
+<LadderSimulation client:visible />
+
+Read the rows from the top.
+
+- **Nothing** and **Textbook stress** end close together. The classical
+  subgrid stress, computed here from the full DNS and so as good as the
+  classical theory can make it, barely helps.
+- **… plus your scheme** is the largest single step. This is part one again:
+  the numerical stress belongs inside the residual.
+- **Exact, made symmetric** is the exact stress with its two shear components
+  replaced by their mean. This is as close as a symmetric closure can get to
+  the exact stress, and the coarse run it drives is still off by several
+  percent.
+- **Exact, pressure left out** keeps the asymmetry but leaves the pressure to
+  the coarse grid alone.
+- **Exact** stays on the filtered DNS to round-off.
+
+In two dimensions the stress has four components instead of nine, and a
+symmetric one has three instead of six. The argument does not change. The
+paper runs this experiment in three dimensions, at a resolution no browser
+will manage, and finds the same ladder: 26% with nothing, 21% with the
+textbook stress, 6.4% with the scheme inside, 2.9% for the exact stress made
+symmetric, and machine precision for the exact one. The pressure row is not in
+the paper. It is new here, and so far only in two dimensions.
+
+## What this asks of a closure
+
+**Nine outputs.** A closure that models the stress itself, for a
+finite-volume code, should predict $\tau_{12}$ and $\tau_{21}$ separately.
+Building symmetry into the model, as the tensor-basis closures do by
+construction, means the best it can represent is the stress of the fourth row.
+(This is symmetry of
+the tensor, $\tau_{ij} = \tau_{ji}$. It is a different thing from the rotation
+and reflection symmetries of [another post](/posts/2026-07-06-symmetry).)
+
+**Possibly a longer reach.** Through the pressure, the exact stress depends on
+the whole flow. How much of that a model needs is open. The paper measures
+what symmetry costs, not what locality costs, and in the run above leaving the
+pressure out costs less than making the stress symmetric.
+
+**The same caveat as before.** This $\tau$ belongs to one grid and one scheme.
+A staggered grid puts the two shear components at the same corner, which is
+what made the comparison above so clean. Another layout will hand out its
+faces differently, and its exact stress has to be derived for it.
+
+## One more box
+
+An interval gave a flux that knows your scheme. A cube gave a stress with nine
+components and a long reach. The last box is a brick in space-time: one cell
+wide, one time step tall. Forward Euler turns out to be the same identity
+along the time axis, and it adds exactly one more term. That is
+[part three](/posts/2026-07-05-time-integration-as-filtering).
 
 ---
 
-*The numbers on this page are from the
-[paper](https://doi.org/10.1016/j.jcp.2026.114810): the 3D decaying-turbulence
-experiment (500³ DNS onto a 100³ grid, Gaussian filter of width Δ = 2h).
-Everything is reproducible with
-[ExactClosure.jl](https://github.com/agdestein/ExactClosure.jl).*
+<details class="xcl-receipts">
+<summary>The numbers behind this post</summary>
+
+- **The live figures** are two-dimensional and run in your browser: a DNS of
+  decaying turbulence on a staggered grid of 135 × 135 cells, coarse runs on
+  27 × 27 cells, forward Euler for all of them, and the grid as the only
+  filter. They are re-enactments, not the paper's data. *New flow* draws
+  another random initial condition.
+- **The paper's experiment** is three-dimensional: a 500³ DNS of decaying
+  turbulence, coarse runs on 100³ cells, and a Gaussian filter of width
+  $\Delta = 2h$ on top of the grid's. After a short run the errors are 26.3%
+  (nothing), 21.2% (textbook stress), 6.42% (with the numerical stress
+  inside), 2.86% (exact, made symmetric), and machine precision (exact).
+- **The derivation**, including the projection operators that remove the
+  pressure and the construction that makes everything exact on two nested
+  grids, is in the [paper](https://doi.org/10.1016/j.jcp.2026.114810).
+  Everything in it is reproducible with
+  [ExactClosure.jl](https://github.com/agdestein/ExactClosure.jl).
+
+</details>
