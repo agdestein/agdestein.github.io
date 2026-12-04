@@ -1,0 +1,40 @@
+---
+title: Gaussians have compact support
+date: 2026-12-04
+description: >-
+  For all practical purposes, normal distributions have compact support.
+draft: false
+---
+
+Mathematically, the normal distribution is defined as
+
+$$
+\mathcal{N}(x; \mu, \sigma) = \frac{1}{\sqrt{2 \pi \sigma^2}} \exp\left( -\frac{(x - \mu)^2}{2 \sigma^2} \right)
+$$
+
+for some center $\mu$ and standard deviation $\sigma$.
+For all $x \in \mathbb{R}$, we have $\mathcal{N}(x) > 0$.
+Mathematicians therefore say that the support of $\mathcal{N}$ is $\mathbb{R}$ (or that $\mathcal{N}$ has "infinite support").
+
+Yet, with my numerical analyst hat on, I confidently claim that the opposite is true; that the normal distribution has compact support. Going a few standard deviations out, we observe, for a Gaussian random variable $X \sim \mathcal{N}(0, \sigma)$:
+
+| $n$ | $p(\vert X\vert > n \sigma)$ | Occurrence |
+|-----|------------------------------|------------|
+|  $0$ | $1.0 \times 10^{0}  $ | Always |
+|  $1$ | $3.2 \times 10^{-1} $ | Of course |
+|  $2$ | $4.6 \times 10^{-2} $ | Yes |
+|  $3$ | $2.7 \times 10^{-3} $ | one in 370 draws |
+|  $4$ | $6.3 \times 10^{-5} $ | one in 16000 draws |
+|  $5$ | $5.7 \times 10^{-7} $ | No |
+|  $6$ | $2.0 \times 10^{-9} $ | Still no. |
+|  $7$ | $2.6 \times 10^{-12}$ | At this point your $\sigma$ is more likely to be wrong anyways. | 
+|  $8$ | $1.2 \times 10^{-15}$ | Forget it. |
+|  $9$ | $2.3 \times 10^{-19}$ | Miracles do occur, they say. |
+| $10$ | $1.5 \times 10^{-23}$ | One in sixty-six sextillion draws (I had to look up that word). |
+
+Effectively, after a few standard deviations, the probability of a tail event occuring drops below machine precision.
+In numerical simulations based on floating point arithmetic, Gaussian random number generators cannot produce extreme tail-events, *at all*. Quod erat demonstrandum.
+
+---
+
+PS. I am still very much of a *double-precisioneer*, expecting nothing less than sixteen negative orders of magnitude to be convinced of any equality to zero. For the modern low-precision computationist, five standard deviations would do.
