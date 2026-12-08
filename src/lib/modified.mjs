@@ -8,6 +8,7 @@ import { statSync } from 'node:fs';
 // metadata, thumbnails). They do not count as a modification. Add the full
 // hash of any future site-wide change here.
 const siteWideCommits = new Set([
+  '2d65a2d01f91a37e8fabaf381fba24efd0d1f906', // 2026-12-08 Add Hand-written / Agent-drafted authorship labels to posts
   'ca20408cf97c07ff825158d45e515dcd33d8d3bd', // 2026-09-17 Replace VitePress site with themed Astro portfolio
   'f0ffe0a12f26de0f422fef6324a59fac70680886', // 2026-07-11 Add findability plumbing
   'd5a2b1c0bc4abbe5931f32ebc97ea9c240534b8a', // 2026-07-04 Share thumbnails via works registry
