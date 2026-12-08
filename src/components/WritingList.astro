@@ -1,5 +1,6 @@
 ---
 import { posts, dateLabel } from '../lib/catalog';
+import AuthorshipBadge from './AuthorshipBadge.astro';
 import EntryArt from './EntryArt.astro';
 const { limit=posts.length } = Astro.props;
 ---
@@ -9,7 +10,7 @@ const { limit=posts.length } = Astro.props;
     <div class="writing-copy">
       <span class="date">{dateLabel(post.date)}{post.modified && <span class="updated"> · updated {dateLabel(post.modified)}</span>}</span>
       <h3>{post.title}</h3><p>{post.description}</p>
-      <span class="category">{post.draft?'Draft':post.interactive?'Interactive essay':'Note'}{post.part && ` · Part ${post.part.number} of ${post.part.total}`}</span>
+      <span class="category">{post.draft?'Draft':post.interactive?'Interactive essay':'Note'} · <AuthorshipBadge authorship={post.authorship} interactive={false}/>{post.part && ` · Part ${post.part.number} of ${post.part.total}`}</span>
     </div>
     <span class="arrow" aria-hidden="true">↗︎</span>
   </a>)}

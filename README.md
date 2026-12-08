@@ -43,8 +43,9 @@ and the interactive scientific figures.
 ## Content and design
 
 - `src/content/YYYY-MM-DD-slug.mdx`: the single source for each article's body
-  and metadata. Required frontmatter: `title`, `date` (YYYY-MM-DD), `description`.
-  Optional: `artwork`, `image` (filename in `public/posts/`), `work`, `draft`.
+  and metadata. Required frontmatter: `title`, `date` (YYYY-MM-DD), `description`,
+  `authorship` (`human` or `ai`). Optional: `artwork`, `image` (filename in
+  `public/posts/`), `work`, `draft`.
 - `data/series.ts`: posts that belong together, as ordered lists of slugs, for the
   "Part 2 of 3" labels. The writing list itself is newest first by `date` (ties go
   to the later date in the file name), so a series needs dates that put part one

@@ -5,6 +5,7 @@ import { works, type WorkId } from '../../data/works';
 import { workDestinations } from '../../data/legacy-routes.mjs';
 import { series } from '../../data/series';
 import { lastModified } from './modified.mjs';
+import type { Authorship } from './authorship';
 export { publications, talks };
 export const featuredSlug = '2026-07-05-time-integration-as-filtering';
 // Read raw MDX to avoid a circular import through article components.
@@ -12,8 +13,9 @@ const sources = import.meta.glob<string>('../content/20*.mdx', { query: '?raw', 
 export const posts = Object.entries(sources).map(([path, raw])=>{
   const slug = path.split('/').pop()!.replace(/\.mdx$/,'');
   const frontmatter = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const fm = parse(frontmatter?.[1] || '') as { title: string; date: string; description: string; draft?: boolean; artwork?: string; image?: string; work?: WorkId };
+  const fm = parse(frontmatter?.[1] || '') as { title: string; date: string; description: string; authorship?: Authorship; draft?: boolean; artwork?: string; image?: string; work?: WorkId };
   if (!fm?.title || !/^\d{4}-\d{2}-\d{2}$/.test(fm.date) || !fm.description) throw new Error(`Missing title, date or description in ${path}`);
+  if (fm.authorship !== 'human' && fm.authorship !== 'ai') throw new Error(`Missing or invalid authorship ("human" or "ai") in ${path}`);
   const body=raw.slice(frontmatter![0].length).replace(/^import .+;?$/gm,'');
   const image=fm.image ? `/posts/${fm.image}` : fm.work ? works[fm.work].image : '/logo.png';
   // Shown only when the post changed after its publication date.
@@ -21,7 +23,7 @@ export const posts = Object.entries(sources).map(([path, raw])=>{
   const modified=changed && changed>fm.date ? changed : undefined;
   const member=series.find(s=>s.parts.includes(slug));
   const part=member && {number:member.parts.indexOf(slug)+1,total:member.parts.length,series:member.title};
-  return {modified,part,title:fm.title,date:fm.date,description:fm.description,slug,interactive:/client:(?:visible|load|idle)/.test(body),draft:fm.draft===true,artwork:fm.artwork,image,href:`/posts/${slug}`,readingMinutes:Math.max(1,Math.round(body.split(/\s+/).length/220))};
+  return {modified,part,title:fm.title,date:fm.date,description:fm.description,authorship:fm.authorship,slug,interactive:/client:(?:visible|load|idle)/.test(body),draft:fm.draft===true,artwork:fm.artwork,image,href:`/posts/${slug}`,readingMinutes:Math.max(1,Math.round(body.split(/\s+/).length/220))};
 }).sort((a,b)=>b.date.localeCompare(a.date)||b.slug.localeCompare(a.slug));
 for (const slug of series.flatMap(s=>s.parts)) if (!posts.some(p=>p.slug===slug)) throw new Error(`data/series.ts lists an unknown post: ${slug}`);
 // The list is newest first, so a series must read from its last part down to its first. Dates decide that; fail loudly if they disagree.
